@@ -55,3 +55,6 @@
 [submodule "home-docs-service"]
 	path = home-docs-service
 	url = https://github.com/alokkusingh/home-docs-service.git
+[submodule "home-audit-service"]
+	path = home-audit-service
+	url = https://github.com/alokkusingh/home-audit-service.git
