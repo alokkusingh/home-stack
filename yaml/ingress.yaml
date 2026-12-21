@@ -122,11 +122,18 @@ spec:
                 name: home-auth-service
                 port:
                   number: 8081
+          - path: /home/audit
+            pathType: Prefix
+            backend:
+              service:
+                name: home-audit-service
+                port:
+                  number: 8083
           - path: /home/search
             pathType: Prefix
             backend:
               service:
-                name: home-search -service
+                name: home-search-service
                 port:
                   number: 8081
           - path: /

@@ -38,6 +38,7 @@ As of now it is deployed on 2 nodes cluster.
     * [Home API Service - Pod/Deployment/Service](#home-api-service---poddeploymentservice)
     * [Home Email Service - Pod/Deployment/Service](#home-email-service---poddeploymentservice)
     * [Home Auth Service - Pod/Deployment/Service](#home-auth-service---poddeploymentservice)
+    * [Home Audit Service - Pod/Deployment/Service](#home-audit-service---poddeploymentservice)
     * [Home Analytics Service - Pod/Deployment/Service](#home-analytics-service---poddeploymentservice)
     * [Home Search Service - Pod/Deployment/Service](#home-search-service---poddeploymentservice)
     * [Home Event Service - Pod/Deployment/Service](#home-event-service---poddeploymentservice)
@@ -322,6 +323,21 @@ kubectl logs pod/home-auth-deployment-$instance --namespace home-stack
 ```
 ```shell
 kubectl rollout restart statefulset.apps/home-api-deployment -n home-stack
+```
+---
+### Home Audit Service - Pod/Deployment/Service
+Before deployment, publish the `home-audit-service` image, apply Liquibase MySQL changeset `8`, and create the `audit-secrets` Secret in namespace `home-stack` through the cluster's secret-management process. Its `api-key` must be shared with the event producers and must not be stored in this repository.
+```shell
+kubectl apply --validate=true --dry-run=client -f yaml/home-audit-service.yaml
+```
+```shell
+kubectl apply -f yaml/home-audit-service.yaml --namespace=home-stack
+```
+```shell
+kubectl apply -f yaml/dashboard-nginx-config-map.yaml
+```
+```shell
+kubectl apply -f yaml/ingress.yaml
 ```
 ---
 ### Home Analytics Service - Pod/Deployment/Service
@@ -752,6 +768,7 @@ kubeshark clean
 |---------------------------|------------------------------------------------------------|--------------------------|------------------------------------------|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | Home ETL Service          | ETL for bank statement and other sources                   | ClusterIP (Headless)     | StatefulSet                              | /home/etl                          | NA                                                                                                                                                |
 | Home Auth Service         | Home AuthN and AuthZ service                               | ClusterIP                | Deployment                               | /home/api                          | GraalVM based native Image                                                                                                                        |
+| Home Audit Service        | Login, API, mail, and scheduled activity audit             | ClusterIP                | Deployment                               | /home/audit                        | Admin-only activity view; ingestion uses a Kubernetes Secret                                                                                       |
 | Home API Service          | API for Bank/Expense/Tax/Investment/etc...                 | ClusterIP                | Deployment                               | /home/api                          | GraalVM based native Image                                                                                                                        |
 | Home Analytics Service    | gRPC interface to categorize expense                       | ClusterIP                | Deployment                               | /home/api                          | GraalVM based native Image                                                                                                                        |
 | Home Email Service        | IMAP to read bank transactions and SMTP to send mail       | ClusterIP                | Deployment                               | /home/api                          | GraalVM based native Image                                                                                                                        |

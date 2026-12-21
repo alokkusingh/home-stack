@@ -63,6 +63,11 @@ data:
           server home-email-service.home-stack.svc.cluster.local:8081;
           keepalive 30;
        }
+
+      upstream home-audit {
+          server home-audit-service.home-stack.svc.cluster.local:8083;
+          keepalive 30;
+       }
     
       upstream home-event {
           server home-event-service.home-stack.svc.cluster.local:8081;
@@ -113,6 +118,21 @@ data:
              proxy_set_header "Connection" "";
 
              # opentracing_propagate_context;
+          }
+
+          location /home/audit {
+             rewrite ^/home/audit/(.*) /home/audit/$1 break;
+             proxy_pass  	     http://home-audit/;
+             proxy_set_header  Host             $host:8083;
+             proxy_set_header  X-Real-IP        $remote_addr;
+             proxy_set_header  X-Forwarded-For  $proxy_add_x_forwarded_for;
+             proxy_set_header  Via               "nginx";
+
+             proxy_pass_request_body on;
+             proxy_pass_request_headers on;
+
+             proxy_http_version 1.1;
+             proxy_set_header "Connection" "";
           }
     
           location /home/docs {
