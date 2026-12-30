@@ -1,115 +1,55 @@
-# Home Stack 
+# Home Stack
 
-<div class="warning" style='padding:0.1em; background-color:#E9D8FD; color:#69337A'>
-<span>
-<p style='margin-top:1em; text-align:center'>
-<b>Home Project Stack</b></p>
-<p style='margin-left:1em;'>
-The stack is deployed using Kubernetes cluster enabled using microk8s (https://microk8s.io/docs). microk8s is installed using snap package manger. Package is provided by Canonical (publisher of Ubuntu).<br>
-- Resources: quad-core ARMx64 processor with 8GB RAM<br>
-- Kernel: GNU/Linux 6.8.0-1015-raspi aarch64<br>
-- OS: Ubuntu 24.04.1<br><br>
-As of now it is deployed on 2 nodes cluster.
-</p>
-<p style='margin-bottom:1em; margin-right:1em; text-align:right; font-family:Georgia'> <b>- Alok Singh</b> 
-</p></span>
-</div>
+Home Stack is a self-hosted collection of home, finance, and IoT services deployed to [Kubernetes with MicroK8s](https://microk8s.io/docs). This repository contains the Kubernetes manifests and operational commands; service-specific build and development instructions are in their respective repositories.
 
+> **Documented cluster:** Two-node MicroK8s cluster on Raspberry Pi hardware with a quad-core ARM64 processor and 8 GB RAM, running Ubuntu 24.04.1 (`6.8.0-1015-raspi`, `aarch64`).
+>
+> **Before applying changes:** Confirm your current Kubernetes context and target namespace. Review manifests before applying them. ConfigMap and Secret backups may contain sensitive values; keep them private and out of version control.
 
-## Table of contents 
-<!-- TOC -->
-* [Home Stack](#home-stack-)
-  * [Table of contents](#table-of-contents-)
-  * [Prerequisites](#prerequisites)
-  * [Deployment of home-stack Kubernetes Stack](#deployment-of-home-stack-kubernetes-stack)
-    * [Create Namespaces](#create-namespaces)
-    * [Roll Binding for cluster admin user: `alok`](#roll-binding-for-cluster-admin-user-alok)
-      * [Setup remote user alok](#setup-remote-user-alok)
-    * [Node Taint](#node-taint)
-      * [Master Node](#master-node)
-      * [Worker Node](#worker-node)
-    * [Kubernetes Dashboard](#kubernetes-dashboard)
-    * [Kubernetes Metrics Server](#kubernetes-metrics-server)
-    * [Create ConfigMap](#create-configmap)
-    * [Create Secrets](#create-secrets)
-    * [Create Network policy](#create-network-policy)
-    * [MySQL Service - Pod/Deployment/Service](#mysql-service---poddeploymentservice)
-    * [Home Network Troubleshoot - Pod/Statefulset/Service](#home-network-troubleshoot---podstatefulsetservice)
-    * [Home API Service - Pod/Deployment/Service](#home-api-service---poddeploymentservice)
-    * [Home Email Service - Pod/Deployment/Service](#home-email-service---poddeploymentservice)
-    * [Home Auth Service - Pod/Deployment/Service](#home-auth-service---poddeploymentservice)
-    * [Home Audit Service - Pod/Deployment/Service](#home-audit-service---poddeploymentservice)
-    * [Home Analytics Service - Pod/Deployment/Service](#home-analytics-service---poddeploymentservice)
-    * [Home Search Service - Pod/Deployment/Service](#home-search-service---poddeploymentservice)
-    * [Home Event Service - Pod/Deployment/Service](#home-event-service---poddeploymentservice)
-    * [Home ETL Service - Pod/Statefulset/Service](#home-etl-service---podstatefulsetservice)
-    * [Home GIT Commit CronJob (retired)](#home-git-commit-cronjob-retired)
-    * [Dashboard Service - Pod/Deployment/Service](#dashboard-service---poddeploymentservice)
-    * [Jaeger Service](#jaeger-service)
-    * [Mosquitto MqTT Service](#mosquitto-mqtt-service)
-    * [IoT Telemetry Service](#iot-telemetry-service)
-    * [Delete Stack](#delete-stack)
-  * [Ingress](#ingress)
-    * [Ingress Create](#ingress-create)
-    * [Ingress Delete](#ingress-delete)
-    * [Ingress Describe](#ingress-describe)
-    * [Ingress Logs](#ingress-logs)
-  * [Horizontal Autoscaling](#horizontal-autoscaling)
-    * [Create Horizontal Pod Autoscaler](#create-horizontal-pod-autoscaler)
-    * [Manually Autoscale](#manually-autoscale)
-    * [Update Scale to 1](#update-scale-to-1)
-  * [Miscellaneous commands](#miscellaneous-commands)
-    * [Client and Server version](#client-and-server-version)
-    * [API Resources](#api-resources)
-    * [Get Node Details](#get-node-details)
-    * [Get Cluster Dump](#get-cluster-dump)
-    * [Get all from all namespaces](#get-all-from-all-namespaces)
-    * [Get all Services](#get-all-services)
-    * [Describe a Service](#describe-a-service)
-    * [Get Pod Log](#get-pod-log)
-    * [Describe a Pod](#describe-a-pod)
-    * [top a pod](#top-a-pod)
-    * [Get All Pods under All Namespaces](#get-all-pods-under-all-namespaces)
-    * [Describe a spec](#describe-a-spec)
-    * [List all Docker images in Microk8s cluster (within the cluster node)](#list-all-docker-images-in-microk8s-cluster-within-the-cluster-node)
-    * [Prune Docker Images from Microk8s CLuster](#prune-docker-images-from-microk8s-cluster)
-      * [Install crictl](#install-crictl)
-      * [Configure crictl for Microk8s](#configure-crictl-for-microk8s)
-      * [Prune Images](#prune-images)
-  * [Service Mesh - Istio](#service-mesh---istio)
-    * [Install](#install)
-  * [Backup](#backup)
-    * [Config Map](#config-map)
-    * [Secrets](#secrets)
-  * [Network Monitoring](#network-monitoring)
-    * [Kubeshark](#kubeshark)
-      * [Start Monitoring Pods](#start-monitoring-pods)
-      * [Stop Monitoring Pods](#stop-monitoring-pods)
-  * [Deployment Architecture](#deployment-architecture)
-    * [Services](#services)
-<!-- TOC -->
 ## Prerequisites
-* [Kubernetes Setup on Raspberry Pi](https://github.com/alokkusingh/RaspberryPi-Kubernetes/blob/main/README.md)
----
-## Deployment of home-stack Kubernetes Stack
+
+- Set up the cluster by following [Kubernetes Setup on Raspberry Pi](https://github.com/alokkusingh/RaspberryPi-Kubernetes/blob/main/README.md).
+- Clone this repository and run the commands below from its root directory.
+- Make sure `kubectl` is configured for the cluster you intend to manage. For bootstrap steps that use `ssh` or `scp`, ensure `alok@jgte` is reachable or replace it with your host and username.
+
+Check the active context and cluster nodes before making changes:
+
+```shell
+kubectl config current-context
+kubectl get nodes
+```
+
+## Contents
+
+- [Deploy the stack](#deploy-the-stack)
+- [Ingress](#ingress)
+- [Horizontal autoscaling](#horizontal-autoscaling)
+- [Common Kubernetes commands](#common-kubernetes-commands)
+- [Service mesh](#service-mesh---istio)
+- [Backup and restore](#backup-and-restore)
+- [Network monitoring](#network-monitoring)
+- [Deployment architecture](#deployment-architecture)
+
+## Deploy the stack
+
+For a fresh cluster, work through the setup sections in order. Skip components that are already installed, and verify the active context before applying or deleting resources.
+
 ### Create Namespaces
 ```shell
 ssh alok@jgte "mkdir yaml"
-```
-```shell
 scp yaml/namespace.yaml alok@jgte:yaml/
-```
-```shell
 ssh alok@jgte "kubectl apply -f yaml/namespace.yaml"
 ```
-### Roll Binding for cluster admin user: `alok`
-So that cluster operation can be performed by running `kubectl` remotely
+
+### Configure cluster-admin access for `alok`
+
+This grants the remote user access to perform cluster operations with `kubectl`.
+
 ```shell
 scp yaml/home-user-rback-cluster-admin-user.yaml alok@jgte:yaml/
-```
-```shell
 ssh alok@jgte "kubectl apply -f yaml/home-user-rback-cluster-admin-user.yaml"
 ```
+
 #### Setup remote user alok
 [Please refer here](https://github.com/alokkusingh/RaspberryPi-Kubernetes/blob/main/README.md#create-remote-user---alok)
 
@@ -129,9 +69,7 @@ kubectl taint nodes khbr nodeType=worker:NoSchedule-
 ```shell
 kubectl apply -f yaml/kubernetes-dashboard.yaml
 ```
-```text
-Note: the dashboard service type is LoadBalancer and host IP (static) is assigned. The Dashboard can be access directly - https://jgte:8443/
-```
+The dashboard uses a `LoadBalancer` with a static host IP and is available at <https://jgte:8443/>.
 ```shell
 kubectl delete -f yaml/kubernetes-dashboard.yaml
 ```
@@ -153,11 +91,7 @@ kubectl apply -f yaml/kubernetes-dashboard-rback-cluster-admin-user.yaml
 ```shell
 kubectl create token k8s-dashboard-cluster-admin-user --duration=999999h -n kubernetes-dashboard
 ```
-```text
-Notes:
-- the last one doesnt have workloads get role
-- use one of this token for Kubernetes Dashboard login
-```
+**Notes:** The cluster-admin token does not have the workloads `get` role. Use one of the generated tokens to sign in to the Kubernetes Dashboard.
 ---
 ### Kubernetes Metrics Server
 ```shell
@@ -177,16 +111,12 @@ kubectl top nodes
 ```shell
 kubectl apply -f yaml/config-map.yaml
 ```
-Note: add/update below configs from backup `~/k8s`
-1. home-api-cofig (home-stack)
-   2. iot-secure-keystore-password
-   3. iot-secure-truststore-password
-4. home-auth-cofig (home-stack)
-   5. application-security-jwt-secret 
-   6. oauth-google-client-id
-   7. logging-level-com-alok
-8. home-etl-cofig (home-stack)
-   9. git-bearer-token
+Restore the required values from the private backups in `~/k8s`:
+
+- `home-api-cofig` (`home-stack`): `iot-secure-keystore-password`, `iot-secure-truststore-password`
+- `home-auth-cofig` (`home-stack`): `application-security-jwt-secret`, `oauth-google-client-id`, `logging-level-com-alok`
+- `home-etl-cofig` (`home-stack`): `git-bearer-token`
+
 ### Create Secrets
 ```shell
 kubectl apply -f yaml/secrets.yaml
@@ -212,7 +142,7 @@ kubectl delete -f yaml/mysql-service.yaml
 ```shell
 kubectl exec -it pod/mysql-0 --namespace home-stack-db -- mysql -u root -p<<password>>
 ```
-```
+```sql
 CREATE DATABASE `home-stack`;
 ```
 ```shell
@@ -590,7 +520,7 @@ kubectl edit hpa dashboard-deployment --namespace home-stack
 kubectl scale -n home-stack deployment dashboard-deployment --replicas=1
 ```
 ---
-## Miscellaneous commands
+## Common Kubernetes commands
 ### Client and Server version
 ```shell
 kubectl version --output=json
@@ -689,7 +619,6 @@ kubectl auth can-i get pods --as admin --namespace home-stack
 ```
 ```shell
 kubectl auth can-i get pods --as alok --namespace home-stack
-```
 ```shell
 ### List all Docker images in Microk8s cluster (within the cluster node)
 ```shell
@@ -727,10 +656,16 @@ kubectl cheat sheet - https://kubernetes.io/docs/reference/kubectl/cheatsheet/
 ---
 >To be explored - seems microk8s isteo addon not supported for ARMx64 architecture. Where the same is supported for minikube.
 ---
-## Backup
-### Config Map
-This is needed as some config items are directly updated in the cluster through Kubernetes Dashboard for security reason
+## Backup and restore
+
+Some configuration is changed directly in the Kubernetes Dashboard. Keep exported files in a private location: ConfigMaps and, especially, Secrets can contain sensitive values. Do not commit these backups.
+
+### Back up ConfigMaps
+
 ```shell
+mkdir -p ~/k8s
+chmod 700 ~/k8s
+umask 077
 kubectl get configmap --namespace=home-stack stmt-parser-cofig -o yaml > ~/k8s/stmt-parser-cofig.yaml
 kubectl get configmap --namespace=home-stack home-etl-cofig -o yaml > ~/k8s/home-etl-cofig.yaml
 kubectl get configmap --namespace=home-stack home-api-cofig -o yaml > ~/k8s/home-api-cofig.yaml
@@ -740,11 +675,27 @@ kubectl get configmap --namespace=home-stack home-common-cofig -o yaml > ~/k8s/h
 kubectl get configmap --namespace=home-stack-dmz nginx-conf -o yaml > ~/k8s/nginx-conf.yaml
 kubectl get configmap --namespace=home-stack home-email-cofig  -o yaml > ~/k8s/home-email-cofig.yaml
 ```
-### Secrets
-This is needed as some secret items are directly updated in the cluster through Kubernetes Dashboard for security reason
+
+### Back up Secrets
+
+Secret YAML exports contain base64-encoded values, not encrypted backups. Protect these files like credentials.
+
 ```shell
+mkdir -p ~/k8s
+chmod 700 ~/k8s
+umask 077
 kubectl get secrets --namespace=home-stack mysql-secrets -o yaml > ~/k8s/mysql-secrets.yaml
 kubectl get secrets --namespace=home-stack-db mysql-secrets -o yaml > ~/k8s/mysql-secrets-db.yaml
+kubectl get secrets --namespace=home-stack audit-secrets -o yaml > ~/k8s/audit-secrets.yaml
+kubectl get secrets --namespace=home-stack home-api-secrets -o yaml > ~/k8s/home-api-secrets.yaml
+```
+
+### Restore a Secret backup
+
+This example restores the API Secret into the `home-stack` namespace. Confirm the target context and namespace before applying a backup.
+
+```shell
+kubectl apply -f ~/k8s/home-api-secrets.yaml --namespace=home-stack
 ```
 ---
 ## Network Monitoring
